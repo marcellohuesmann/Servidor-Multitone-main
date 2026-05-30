@@ -1,0 +1,66 @@
+###############################################################################
+# Dockerfile Multi-Stage — Plataforma Multitone Server
+#
+# Estágio 1 (builder): Compila o código-fonte Java + GWT → gera Multitone.war
+# Estágio 2 (runtime): Tomcat 7 + Java 8 + WAR compilado → container final
+#
+# Uso:
+#   docker build -f Docker/Dockerfile.multistage -t multitone-server .
+#   docker-compose -f Docker/docker-compose.yml up -d
+###############################################################################
+
+# =============================================================================
+# ESTÁGIO 1: BUILD
+# =============================================================================
+FROM openjdk:8-jdk AS builder
+
+# Instalar Ant e utilitários
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ant wget unzip && \
+    rm -rf /var/lib/apt/lists/*
+
+# Baixar e instalar GWT 2.7.0 SDK
+RUN wget -q https://storage.googleapis.com/gwt-releases/gwt-2.7.0.zip -O /tmp/gwt.zip && \
+    unzip -q /tmp/gwt.zip -d /opt/ && \
+    rm /tmp/gwt.zip
+
+# Copiar código-fonte do projeto
+WORKDIR /build
+COPY src/ src/
+COPY WebContent/ WebContent/
+COPY build.xml .
+
+# Compilar com Ant, apontando para o GWT SDK do container
+RUN ant build -Dgwt.sdk=/opt/gwt-2.7.0 -Dtools.dir=/opt
+
+# Resultado: /build/build/Multitone.war
+
+
+# =============================================================================
+# ESTÁGIO 2: RUNTIME
+# =============================================================================
+FROM maluuba/tomcat7-java8
+
+# Copiar scripts de inicialização
+COPY Docker/start-tomcat.sh /opt/start-tomcat.sh
+COPY Docker/init.sh /deployment/init.sh
+
+# Copiar bibliotecas compartilhadas para o Tomcat
+COPY Docker/shared/axis1.4/lib/ /var/lib/tomcat7/lib/
+COPY Docker/shared/jaxws-ri/lib/ /var/lib/tomcat7/lib/
+COPY WebContent/WEB-INF/lib/mysql-connector-java-5.1.49-bin.jar /var/lib/tomcat7/lib/
+
+# Copiar o WAR compilado no estágio 1 (não usa mais o WAR pré-compilado!)
+COPY --from=builder /build/build/Multitone.war /deployment/ROOT.war
+
+# Ajustar permissões
+RUN chown tomcat7:tomcat7 /var/lib/tomcat7/lib/mysql-connector-java-5.1.49-bin.jar && \
+    chown -R root:tomcat7 /var/lib/tomcat7/lib/ && \
+    chown -R tomcat7:tomcat7 /deployment/ && \
+    chmod +x /opt/start-tomcat.sh /deployment/init.sh
+
+# Porta do Tomcat
+EXPOSE 8080
+
+# Iniciar Tomcat via script existente
+CMD ["/opt/start-tomcat.sh"]

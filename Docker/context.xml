@@ -1,0 +1,20 @@
+<!DOCTYPE xml>
+<Context allowLinking="true">
+	<Resource
+	name="jdbc/multitone"
+	auth="Container"
+	type="javax.sql.DataSource"
+	username="${mysql_user}"
+	password="${mysql_pwd}"
+	driverClassName="com.mysql.jdbc.Driver"
+	url="jdbc:mysql://${mysql_addr}:${mysql_port}/${mysql_db}?noAccessToProcedureBodies=true"
+	maxActive="20"
+	maxIdle="3"
+	validationQuery="/* ping */ SELECT 1"
+	testWhileIdle="true"
+	removeAbandoned="true"
+	logAbandoned="true" />
+		
+	<Manager className="org.apache.catalina.session.StandardManager"
+		pathname="" />
+</Context>

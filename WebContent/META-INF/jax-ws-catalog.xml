@@ -1,0 +1,6 @@
+<!DOCTYPE xml>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog"
+	prefer="system">
+	<system systemId="http://localhost/wsdl/mv/mv.wsdl" uri="wsdl/mv.wsdl" />
+	<system systemId="http://localhost/wsdl/mv/chn.wsdl" uri="wsdl/chn.wsdl" />
+</catalog>

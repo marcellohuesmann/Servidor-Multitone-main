@@ -1,0 +1,19 @@
+# exclude everything
+/*
+# but this file...
+!.gitignore
+# Eclipse project
+!.project
+# except src, WebContent, SQL and Docker
+!/src
+!/WebContent
+!/SQL
+!/Docker
+# exclude uploads
+/WebContent/uploads
+# exclude compiled artifacts
+/WebContent/multitone
+/WebContent/WEB-INF/classes
+/WebContent/WEB-INF/deploy
+# exclude logs
+/WebContent/WEB-INF/logs

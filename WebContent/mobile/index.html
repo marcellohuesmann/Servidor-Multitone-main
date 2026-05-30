@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Multitone - Agent sample</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <script src="./md5.js"></script>
+    <script src="./mobile.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <link rel="stylesheet" href="./mobile.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+  </head>
+  <body onload="run();">
+    <div id="top">
+        <div id="top-left">
+            <table>
+                <tr><td>WS URL:</td><td><input id="api-mobile-ws"></input></td></tr>
+                <tr><td>Extension:</td><td><input id="extension"></input></td></tr>
+                <tr><td>Username:</td><td><input id="username"></input></td></tr>
+                <tr><td>Password:</td><td><input id="password"></input></td></tr>
+                <tr><td id="connectButtons" colspan="2" class="disconnected">
+                    <button id="connect">Connect</button>
+                    <button id="login" onclick="login(this);">Login</button>
+                </td></tr>
+            </table>
+        </div>  
+        <div id="top-right">
+            <table>
+                <tr><td>Agent:</td><td><input readonly id="agent"></input></td></tr>
+                <tr><td>Groups:</td><td><input readonly id="groups"></input></td></tr>
+                <tr><td>Pauses:</td><td><select readonly id="pauses"></select><button onclick="pause(this);" id="pause">Pause</button></td></tr>
+                <tr><td>Current:</td><td><input readonly id="current"></input></td></tr>
+                <tr style="display: none;"><td>Last:</td><td><input readonly id="last"></input></td></tr>
+                <tr><td colspan="2">
+                    <div>
+                        <label>Charging:</label>
+                        <input id="charging" type="checkbox"></input>
+                        <label>Signal:</label>
+                        <select id="signal">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                        <label>Battery:</label>
+                        <input id="battery" placeholder="battery" value="75"></input>
+                    </div>
+                </td></tr>
+            </table>
+        </div>  
+    </div>
+    <div id="bottom">
+        <div id="logouter"><div id="log"></div></div>
+        <div id="tasksouter">
+            <div id="tasks">                
+            </div>
+            <div id="task" class="hide">
+                <div id="task-main">
+                    <table>
+                        <tr><td>Step:</td><td><input readonly id="step"></input></td></tr>
+                        <tr><td>Step time:</td><td><input readonly id="stepTime"></input></td></tr>
+                        <tr><td>Priority:</td><td><input readonly id="priority"></input></td></tr>
+                        <tr><td>Sound:</td><td><input readonly id="sound"></input></td></tr>
+                        <tr><td>Icon:</td><td><input readonly id="icon"></input></td></tr>
+                        <tr><td>Notification:</td><td><input readonly id="notification"></input></td></tr>
+                        <tr><td>Rejections:</td><td><select readonly id="rejections"></select></td></tr>
+                        <tr><td>Obstacles:</td><td><select readonly id="obstacles"></select></td></tr>
+                    </table>
+                </div>
+                <div id="task-data">
+                    <table id="event">
+                        <tr><td>Event:</td><td><input readonly id="event-type"></input></td></tr>
+                        <tr><td>Location:</td><td><input readonly id="event-location"></input></td></tr>
+                    </table>
+                    <table id="transport">
+                        <tr><td>Source:</td><td><input readonly id="transport-source"></input></td></tr>
+                        <tr><td>Destination:</td><td><input readonly id="transport-destination"></input></td></tr>
+                        <tr><td>Type:</td><td><input readonly id="transport-type"></input></td></tr>
+                        <tr><td>Reason:</td><td><input readonly id="transport-reason"></input></td></tr>
+                        <tr><td>Precautions:</td><td><input readonly id="transport-precautions"></input></td></tr>
+                        <tr><td>Remarks:</td><td><input readonly id="transport-remarks"></input></td></tr>
+                        <tr><td>Patient:</td><td><input readonly id="patient-name"></input></td></tr>
+                        <tr><td>Birth date:</td><td><input readonly id="patient-bd"></input></td></tr>
+                        <tr><td>HIS ID:</td><td><input readonly id="patient-hisid"></input></td></tr>
+                    </table>
+                </div>
+            </div>
+            <div id="task-buttons" class="hide">
+                <button id="accept" onclick="action(this);">ACCEPT</button>
+                <button id="reject" onclick="action(this);">REJECT</button>
+                <button id="cancel" onclick="action(this);">CANCEL</button>
+                <button id="obstacle" onclick="action(this);">OBSTACLE</button>
+                <button id="start" onclick="action(this);">START</button>
+                <button id="finish" onclick="action(this);">FINISH</button>
+            </div>
+        </div>
+    </div>
+  </body>
+</html>

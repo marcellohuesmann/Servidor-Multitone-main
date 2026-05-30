@@ -1,0 +1,131 @@
+html {
+    box-sizing: border-box;
+    font-family: Arial, Verdana, sans-serif;
+  }
+  *, *:before, *:after {
+    box-sizing: inherit;
+    font-family: inherit;
+    color: inherit;
+  }
+  
+  body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    margin: 0 5px;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  table {
+    border-collapse: collapse;
+    border-spacing: 0px;
+    margin: 0 auto;
+  }
+  
+  table input {
+    margin: 0 0 5px 0;
+    width: 400px;
+  }
+  
+  .disconnected button {
+    width: 100%;
+  }
+
+  .disconnected #login {
+    display: none;
+  }
+
+  .connected button {
+    width: 50%;
+    float: left;
+  }
+  
+  input {
+    margin: 5px 0 5px 0;
+  }
+  
+  #top {
+    display: flex;
+  }
+
+  #bottom {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  #logouter, #tasksouter {
+    flex: 1 1 0px;
+    height: 0;    
+  }
+
+  #task {
+    display: flex;
+  }
+
+  #top-right, #top-left, #task-main, #task-data {
+    flex: 1 1 0px;
+    width: 0;
+  }
+
+  #log {
+    height: 100%;
+    font-family: 'Courier New', Courier, monospace;
+    border: 1px solid black;
+    overflow: auto;
+  }
+
+  pre {
+    margin: 0;
+    float: left;
+    clear: both;
+  }
+  
+  #tasksouter { 
+    border: 1px solid black;
+    padding: 5px 0 5px 0;    
+  }
+
+  #task-buttons {
+    text-align: center;
+  }
+
+  .hide {
+    visibility: hidden;
+  }
+
+  button.hide, table.hide {
+    display: none;
+  }
+
+  input[type="radio"] {
+    margin-left: 5px;
+  }
+
+  .info {
+    color: black;
+    background: white;
+  }
+
+  .error {
+    color: red;
+    background: white;
+  }
+
+  .rx {
+    color: white;
+    background: blue;
+  }
+
+  .tx {
+    color: white;
+    background: orange;
+  }
+
+#charging { 
+    width: inherit; 
+}
+#battery {
+    width: 50px;
+}

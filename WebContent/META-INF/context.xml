@@ -1,0 +1,36 @@
+<!DOCTYPE xml>
+<Context allowLinking="true">
+	<Resource
+	name="jdbc/multitone"
+	auth="Container"
+	type="javax.sql.DataSource"
+	username="multitone_user"
+	password="multitone"
+	driverClassName="com.mysql.jdbc.Driver"
+	url="jdbc:mysql://localhost:3306/multitone_server?noAccessToProcedureBodies=true"
+	maxActive="20"
+	maxIdle="3"
+	validationQuery="/* ping */ SELECT 1"
+	testWhileIdle="true"
+	removeAbandoned="true"
+	logAbandoned="true" />
+	
+	<Resource 
+	name="jdbc/mv" 
+	auth="Container" 
+	type="javax.sql.DataSource"
+	username="multitone" 
+	password="multiprd2019" 
+	driverClassName="oracle.jdbc.driver.OracleDriver" 
+	url="jdbc:oracle:thin:@172.200.4.11:1521/mv"
+	maxActive="5" 
+	maxIdle="1"
+	maxWait="5000"
+	validationQuery="/* ping */ SELECT 1 FROM DUAL"
+	testWhileIdle="true"
+	removeAbandoned="true"
+	logAbandoned="true" />
+	
+	<Manager className="org.apache.catalina.session.StandardManager"
+		pathname="" />
+</Context>

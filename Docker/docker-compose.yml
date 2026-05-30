@@ -1,0 +1,114 @@
+###############################################################################
+# Docker Compose — Plataforma Multitone Server (Completo)
+#
+# Serviços:
+#   - multitone:   Servidor principal (Tomcat 7 + WAR compilado do fonte)
+#   - mysql:       Banco de dados MySQL 5.7
+#   - freeswitch:  Plataforma VoIP FreeSWITCH
+#
+# Uso:
+#   1. cp .env.example .env && nano .env
+#   2. docker-compose build
+#   3. docker-compose up -d
+#   4. http://localhost:8080
+###############################################################################
+
+version: '3.8'
+
+services:
+
+  # ─── MySQL 5.7 ────────────────────────────────────────────────────────────
+  mysql:
+    image: mysql:5.7
+    container_name: multitone-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${MYSQL_DB:-multitone}
+      MYSQL_USER: ${MYSQL_USER:-multitone_user}
+      MYSQL_PASSWORD: ${MYSQL_PWD:-multitone}
+    ports:
+      - "${MYSQL_EXTERNAL_PORT:-3306}:3306"
+    volumes:
+      # Dados persistentes do banco
+      - multitone-db:/var/lib/mysql
+      # Script de criação do banco (executado apenas na 1ª vez)
+      - ../SQL/multitone_install.sql:/docker-entrypoint-initdb.d/01_install.sql
+      - ../SQL/UPDATE.sql:/docker-entrypoint-initdb.d/02_update.sql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+    networks:
+      - multitone-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── FreeSWITCH ───────────────────────────────────────────────────────────
+  freeswitch:
+    image: signalwire/freeswitch:1.10
+    container_name: multitone-freeswitch
+    restart: unless-stopped
+    ports:
+      # SIP UDP/TCP
+      - "${FS_SIP_PORT:-5060}:5060/udp"
+      - "${FS_SIP_PORT:-5060}:5060/tcp"
+      # RTP (media)
+      - "16384-16484:16384-16484/udp"
+      # ESL (Event Socket - usado pelo Multitone para controlar o FS)
+      - "${FS_ESL_PORT:-8021}:8021"
+    volumes:
+      # Persistir configurações e scripts do FreeSWITCH
+      - freeswitch-config:/etc/freeswitch
+      - freeswitch-sounds:/usr/share/freeswitch/sounds
+      - freeswitch-scripts:/usr/share/freeswitch/scripts
+    networks:
+      - multitone-net
+
+  # ─── Multitone Server ─────────────────────────────────────────────────────
+  multitone:
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile.multistage
+    container_name: multitone-server
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      freeswitch:
+        condition: service_started
+    ports:
+      - "${TOMCAT_PORT:-8080}:8080"
+    environment:
+      # Conexão com MySQL (usa o nome do serviço como hostname)
+      - MYSQL_ADDR=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=${MYSQL_USER:-multitone_user}
+      - MYSQL_PWD=${MYSQL_PWD:-multitone}
+      - MYSQL_DB=${MYSQL_DB:-multitone}
+      - MULTITONE_CONFIG_PATH=${MULTITONE_CONFIG_PATH:-/opt/multitone/}
+      - Xmx=${Xmx:-512m}
+    volumes:
+      # Configurações persistentes do Multitone
+      - multitone-config:${MULTITONE_CONFIG_PATH:-/opt/multitone/}
+    networks:
+      - multitone-net
+
+volumes:
+  multitone-db:
+    driver: local
+  multitone-config:
+    driver: local
+  freeswitch-config:
+    driver: local
+  freeswitch-sounds:
+    driver: local
+  freeswitch-scripts:
+    driver: local
+
+networks:
+  multitone-net:
+    driver: bridge

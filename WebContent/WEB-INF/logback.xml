@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE xml>
+<configuration scan="true" scanPeriod="10 seconds">
+	<property name="LOG_PATH" value="/home/saumar/src/multitone/MultitoneServer11/WebContent/WEB-INF/logs"/>
+
+	<appender class="ch.qos.logback.core.rolling.RollingFileAppender" name="FILE">
+		<file>${LOG_PATH}/multitone.log</file>
+
+		<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+			<!-- daily rollover -->
+			<fileNamePattern>${LOG_PATH}/multitone.%d{yyyy-MM-dd}.zip
+			</fileNamePattern>
+			<!-- keep 30 days' worth of history -->
+			<maxHistory>30</maxHistory>
+		</rollingPolicy>
+
+		<encoder>
+			<pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{0}: %msg%n
+			</pattern>
+		</encoder>
+	</appender>
+
+	<appender class="ch.qos.logback.core.ConsoleAppender" name="STDOUT">
+		<!-- encoders are assigned the type ch.qos.logback.classic.encoder.PatternLayoutEncoder	default -->
+		<encoder>
+			<pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{0}: %msg%n
+			</pattern>
+		</encoder>
+	</appender>
+
+	<root level="DEBUG">
+		<appender-ref ref="STDOUT"/> <!-- remove in production -->
+		<appender-ref ref="FILE"/>
+	</root>
+
+	<logger level="off" name="com.sh.multitone.server.interfaces.PdsInterface"/>
+	<logger level="info" name="com.sh.multitone.server.spectralink"/>
+	<logger level="warn" name="org.freeswitch.esl.client"/>
+	<logger level="off" name="com.sh.multitone.server.spectralink.Spectralink"/>
+    <logger level="off" name="com.sh.multitone.server.daemons.InterfacesDaemon"/>
+</configuration>

@@ -1,0 +1,5 @@
+database.host=localhost
+database.name=multitone_server
+database.password=multitone
+database.port=3306
+database.user=multitone_user

@@ -1,0 +1,324 @@
+package com.sh.multitone.client.events;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.extjs.gxt.ui.client.Style.HorizontalAlignment;
+import com.extjs.gxt.ui.client.Style.SelectionMode;
+import com.extjs.gxt.ui.client.Style.SortDir;
+import com.extjs.gxt.ui.client.data.BaseFilterPagingLoadConfig;
+import com.extjs.gxt.ui.client.data.BasePagingLoadConfig;
+import com.extjs.gxt.ui.client.data.BasePagingLoader;
+import com.extjs.gxt.ui.client.data.FilterPagingLoadConfig;
+import com.extjs.gxt.ui.client.data.ListLoadResult;
+import com.extjs.gxt.ui.client.data.ModelData;
+import com.extjs.gxt.ui.client.data.PagingLoadResult;
+import com.extjs.gxt.ui.client.data.PagingLoader;
+import com.extjs.gxt.ui.client.data.RpcProxy;
+import com.extjs.gxt.ui.client.event.ButtonEvent;
+import com.extjs.gxt.ui.client.event.ComponentEvent;
+import com.extjs.gxt.ui.client.event.Events;
+import com.extjs.gxt.ui.client.event.Listener;
+import com.extjs.gxt.ui.client.event.SelectionListener;
+import com.extjs.gxt.ui.client.store.ListStore;
+import com.extjs.gxt.ui.client.widget.ContentPanel;
+import com.extjs.gxt.ui.client.widget.Label;
+import com.extjs.gxt.ui.client.widget.TabItem;
+import com.extjs.gxt.ui.client.widget.button.Button;
+import com.extjs.gxt.ui.client.widget.button.ToggleButton;
+import com.extjs.gxt.ui.client.widget.grid.ColumnConfig;
+import com.extjs.gxt.ui.client.widget.grid.ColumnData;
+import com.extjs.gxt.ui.client.widget.grid.ColumnModel;
+import com.extjs.gxt.ui.client.widget.grid.Grid;
+import com.extjs.gxt.ui.client.widget.grid.GridCellRenderer;
+import com.extjs.gxt.ui.client.widget.layout.FitLayout;
+import com.extjs.gxt.ui.client.widget.toolbar.ToolBar;
+import com.google.gwt.user.client.Timer;
+import com.google.gwt.user.client.rpc.AsyncCallback;
+import com.sh.multitone.client.Multitone;
+import com.sh.multitone.client.PagingToolBarEx;
+import com.sh.multitone.client.Tools;
+
+public class EventLogGridTab extends TabItem {
+	private static final int REFRESH = 30000;
+	private int hours = 2;
+	private List<Integer> filters;
+	private PagingToolBarEx toolBar;
+	private boolean paused;
+	private Timer timer;
+	private Button btnPause;
+
+	public EventLogGridTab() {
+		setText("Histórico");
+		setLayout(new FitLayout());
+		
+		RpcProxy<ListLoadResult<ModelData>> proxy = new RpcProxy<ListLoadResult<ModelData>>() {
+			@Override
+			public void load(Object loadConfig, final AsyncCallback<ListLoadResult<ModelData>> callback) {
+				Multitone.svc.getEvents(hours, filters, (FilterPagingLoadConfig) loadConfig, new AsyncCallback<PagingLoadResult<ModelData>>() {
+					@Override
+					public void onFailure(Throwable caught) {
+						Tools.handleException("Registro de eventos", caught);
+						callback.onFailure(caught);
+					}
+
+					@Override
+					public void onSuccess(PagingLoadResult<ModelData> result) {
+						callback.onSuccess(result);
+						if (!paused && timer != null) {
+							timer.cancel();
+							timer.schedule(REFRESH);						
+						}						
+					}
+
+				});
+			}
+		};
+
+		final PagingLoader<PagingLoadResult<ModelData>> loader = new BasePagingLoader<PagingLoadResult<ModelData>>(proxy) {
+			@Override
+			protected Object newLoadConfig() {
+				BasePagingLoadConfig config = new BaseFilterPagingLoadConfig();
+				return config;
+			}			
+		};
+		loader.setRemoteSort(true);
+		loader.setSortField("t0");
+		loader.setSortDir(SortDir.DESC);
+
+		final ListStore<ModelData> store = new ListStore<ModelData>(loader);
+
+		GridCellRenderer<ModelData> renderer = new GridCellRenderer<ModelData>() {
+			@Override
+			public Object render(ModelData model, String property,
+					ColumnData config, int rowIndex, int colIndex,
+					ListStore<ModelData> store, Grid<ModelData> grid) {
+
+				if (property.equals("t0") || property.equals("t1") || property.equals("t2") || property.equals("t3"))
+					return model.get(property + "_date");
+				else if (property.equals("accept_time") || property.equals("response_time") || property.equals("activity_time") || property.equals("total_time"))
+					return Tools.formatElapsedTime((Long) model.get(property));
+				else if (property.equals("id_wing"))
+					return model.get("wing");
+				else if (property.equals("id_building"))
+					return model.get("building");
+				else if (property.equals("id_event_type"))
+					return model.get("event_type");
+				else if (property.equals("id_event_category"))
+					return model.get("event_category");
+				else if (property.equals("id_t0_event_source"))
+					return model.get("t0_event_source");
+				else if (property.equals("id_t1_event_source"))
+					return model.get("t1_event_source");
+				else if (property.equals("id_t2_event_source"))
+					return model.get("t2_event_source");
+				else if (property.equals("id_t3_event_source"))
+					return model.get("t3_event_source");
+				return null;
+			}
+		};
+
+		List<ColumnConfig> configs = new ArrayList<ColumnConfig>();
+		ColumnConfig column = new ColumnConfig("id_event", "ID", 50);
+		configs.add(column);
+
+		column = new ColumnConfig("id_event_category", "Categoria", 100);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("id_event_type", "Tipo do evento", 100);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("id_t0_event_source", "T0 origem", 100);
+//		column.setHidden(Multitone.user.getUserRights() != UserRights.ADMIN);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("t0_event_data", "T0 dados", 80);
+//		column.setHidden(Multitone.user.getUserRights() != UserRights.ADMIN);
+		configs.add(column);
+
+		column = new ColumnConfig("id_t1_event_source", "T1 origem", 100);
+		column.setHidden(true);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("t1_event_data", "T1 dados", 80);
+		column.setHidden(true);
+		configs.add(column);
+
+		column = new ColumnConfig("id_t2_event_source", "T2 origem", 100);
+		column.setHidden(true);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("t2_event_data", "T2 dados", 80);
+		column.setHidden(true);
+		configs.add(column);
+
+		column = new ColumnConfig("id_t3_event_source", "T3 origem", 100);
+		column.setHidden(true);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("t3_event_data", "T3 dados", 80);
+		column.setHidden(true);
+		configs.add(column);
+
+		column = new ColumnConfig("id_building", "Unidade", 50);
+		column.setRenderer(renderer);
+		configs.add(column);		
+
+		column = new ColumnConfig("id_wing", "Ala", 50);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("room", "Quarto", 80);
+		configs.add(column);
+
+		column = new ColumnConfig("bed", "Leito", 50);
+		configs.add(column);
+
+		column = new ColumnConfig("t0", "Data", 150);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("t1", "Data aceite", 150);
+		column.setRenderer(renderer);
+		column.setHidden(true);
+		configs.add(column);
+
+		column = new ColumnConfig("t2", "Data início", 150);
+		column.setRenderer(renderer);
+		column.setHidden(true);
+		configs.add(column);
+
+		column = new ColumnConfig("t3", "Data finalização", 150);
+		column.setRenderer(renderer);
+		column.setHidden(true);
+		configs.add(column);
+
+		column = new ColumnConfig("accept_time", "Aceite", 80);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("response_time", "Início", 80);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("activity_time", "Execução", 80);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("total_time", "Total", 80);
+		column.setRenderer(renderer);
+		configs.add(column);
+
+		column = new ColumnConfig("cancel_reason", "Cancelamento", 200);
+		configs.add(column);
+
+		column = new ColumnConfig("attendances", "Atendimentos", 200);
+		column.setHidden(true);
+		configs.add(column);
+
+		ColumnModel cm = new ColumnModel(configs);
+
+		final Grid<ModelData> grid = new Grid<ModelData>(store, cm);
+		grid.disableTextSelection(false);
+		grid.getView().setEmptyText("Não há dados a exibir");
+		grid.setBorders(true);
+		grid.setStripeRows(true);
+		grid.setColumnLines(true);
+		grid.setAutoExpandMax(1920);
+		grid.setAutoExpandColumn("cancel_reason");		
+
+		grid.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+
+		final ContentPanel cp = new ContentPanel();
+		cp.setBodyBorder(true);
+		cp.setFrame(true);
+//		cp.setHeadingText(MenuOptions.EVENTS.getTitle());
+		cp.setHeaderVisible(false);
+		cp.setButtonAlign(HorizontalAlignment.CENTER);
+		cp.setLayout(new FitLayout());
+		cp.add(grid);		
+
+		Tools.adjustGridColumns(grid, cp);
+
+		toolBar = new PagingToolBarEx();
+		toolBar.bind(loader);
+		cp.setBottomComponent(toolBar);		
+				
+		final ToolBar top = new ToolBar();
+		top.setAlignment(HorizontalAlignment.CENTER);
+		top.add(new Label("Exibir registros das últimas:"));
+		int[] hours = {2,4,6,8,12,24};
+		SelectionListener<ButtonEvent> listener = new SelectionListener<ButtonEvent>() {
+			@Override
+			public void componentSelected(ButtonEvent ce) {
+				EventLogGridTab.this.hours = ce.getButton().getData("hour");
+				loader.load();
+			}
+		};
+		
+		for (Integer i : hours){
+			ToggleButton b = new ToggleButton(i + "hs", listener);
+			b.setToggleGroup("default");
+			b.setAllowDepress(false);
+			if (EventLogGridTab.this.hours == i) {
+				b.toggle(true);
+			}
+			b.setData("hour", i);
+			top.add(b);
+		}			
+		
+		cp.setTopComponent(top);
+
+		btnPause = new Button("", new SelectionListener<ButtonEvent>() {			
+			@Override
+			public void componentSelected(ButtonEvent ce) {
+				setPaused(!paused);
+			}
+		});
+		
+		addListener(Events.Detach, new Listener<ComponentEvent>() {
+			@Override
+			public void handleEvent(ComponentEvent be) {
+				if (timer != null) {
+					timer.cancel();
+					timer = null;
+				}
+			}
+		});
+		toolBar.addComponent(btnPause);
+
+		add(cp);		
+		
+		timer = new Timer() {					
+			@Override
+			public void run() {
+				toolBar.refresh();
+			}
+		};
+		
+		setPaused(true);
+	}
+
+	public void filterCategories(List<Integer> filters) {
+		this.filters = filters;
+		if (!paused) toolBar.refresh();		
+	}
+	
+	public void setPaused(boolean paused) {
+		this.paused = paused;
+		btnPause.setHtml(paused ? "Ativar atualização automática": "Cancelar atualização automática");
+		if (timer != null) timer.cancel();
+		
+		if (paused == false) {
+			if (timer != null) {
+				timer.schedule(0);
+			}
+		}
+	}	
+}
